@@ -14,7 +14,7 @@ export default function plantinfo(){
       >
         <source src="/videos/plant3.mp4" type="video/mp4"/>
       </video>
-      <div className="mt-20 mr-80 flex  flex-col items-center gap-10">
+      <div className="mt-40 mr-80 flex  flex-col items-center gap-10">
         <div className="w-200 h-32 p-6 flex flex-row justify-between backdrop-blur-sm bg-transparent rounded-lg border border-white/20 shadow-xl transform transition-all duration-300 ease-out hover:scale-105 ">
          <img/>
          <div>

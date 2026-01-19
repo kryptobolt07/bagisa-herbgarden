@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
+import Link from "next/link";
+import { Info, Leaf, Calendar, HelpCircle, ChevronDown, Sparkles, Mail, MapPin, ArrowUpRight } from "lucide-react";
+
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -29,35 +32,107 @@ export default function RootLayout({
         <script src="https://cdn.tailwindcss.com" async></script>
       </head>
       <body>
-        <header className="text-gray-600 body-font">
-          <div className="container mx-auto flex flex-wrap p-5 flex-col md:flex-row items-center">
-            <a className="flex title-font font-medium items-center text-gray-900 mb-4 md:mb-0" href="/">
-              <span className="ml-3 text-xl">Bagisa</span>
-            </a>
-            <nav className="md:ml-auto md:mr-auto flex flex-wrap items-center text-base justify-center">
-              <a className="mr-5 hover:text-gray-900" href="/">First Link</a>
-              <a className="mr-5 hover:text-gray-900" href="/plantinfo">Herbs Gallery</a>
-              <a className="mr-5 hover:text-gray-900">Third Link</a>
-              <a className="mr-5 hover:text-gray-900">Fourth Link</a>
-            </nav>
-            <button className="inline-flex items-center bg-gray-100 border-0 py-1 px-3 focus:outline-none hover:bg-gray-200 rounded text-base mt-4 md:mt-0">
-              Button
-              <svg 
-                fill="none" 
-                stroke="currentColor" 
-                strokeLinecap="round"   // Fixed camelCase
-                strokeLinejoin="round"  // Fixed camelCase
-                strokeWidth="2"         // Fixed camelCase
-                className="w-4 h-4 ml-1" 
-                viewBox="0 0 24 24"
-              >
-                <path d="M5 12h14M12 5l7 7-7 7"></path>
-              </svg>
-            </button>
-          </div>
-        </header>
+<header className="absolute top-0 left-0 w-full z-50 text-white body-font bg-transparent">
+      <div className="container mx-auto flex flex-wrap p-6 flex-col md:flex-row items-center">
+        {/* BRAND LOGO */}
+        <Link 
+          href="/" 
+          className="flex title-font font-serif font-bold items-center text-white mb-4 md:mb-0 hover:opacity-80 transition-opacity"
+        >
+          <span className="text-2xl tracking-tight">Bagisa</span>
+        </Link>
+
+        {/* NAVIGATION LINKS */}
+        <nav className="md:ml-auto md:mr-auto flex flex-wrap items-center text-sm font-medium justify-center space-x-8">
+          <Link href="/" className="hover:text-white/70 transition-colors uppercase tracking-widest text-[11px]">
+            Home
+          </Link>
+          <Link href="/plantinfo" className="hover:text-white/70 transition-colors uppercase tracking-widest text-[11px]">
+            Gallery
+          </Link>
+          <Link href="/plantmodel" className="hover:text-white/70 transition-colors uppercase tracking-widest text-[11px]">
+            Interactive Space
+          </Link>
+          <Link href="/plantdisease" className="hover:text-white/70 transition-colors uppercase tracking-widest text-[11px]">
+            My Collection
+          </Link>
+        </nav>
+
+        {/* INFO ICON REPLACING BUTTON */}
+        <button 
+          className="inline-flex items-center justify-center w-10 h-10 rounded-full border border-white/20 bg-white/5 backdrop-blur-sm text-white hover:bg-white hover:text-black transition-all duration-300 focus:outline-none mt-4 md:mt-0"
+          title="Information"
+        >
+          <Info size={18} strokeWidth={2} />
+        </button>
+      </div>
+    </header>
 
         <main>{children}</main>
+    <footer className="relative bg-stone-950 text-white pt-24 pb-12 border-t border-white/5 overflow-hidden">
+  <div className="container mx-auto px-10 relative z-10">
+    <div className="grid grid-cols-1 md:grid-cols-4 gap-16 mb-20">
+      
+      {/* BRAND & SOCIALS */}
+      <div className="md:col-span-2 space-y-8">
+        <h3 className="text-3xl font-serif font-bold tracking-tight">Bagisa<span className="text-[#30D5C8]">.</span></h3>
+        <p className="text-stone-400 max-w-sm leading-relaxed font-light">
+          Bridging the gap between ancient herbal wisdom and modern living spaces.
+        </p>
+        <div className="flex gap-4">
+          {/* SVG Instagram */}
+          <a href="#" className="p-3 rounded-full border border-white/10 hover:border-[#30D5C8] hover:text-[#30D5C8] transition-all">
+            <svg className="w-5 h-5 fill-current" viewBox="0 0 24 24"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z"/></svg>
+          </a>
+          <a href="#" className="p-3 rounded-full border border-white/10 hover:border-[#FFC30B] hover:text-[#FFC30B] transition-all group" aria-label="Twitter">
+            <svg className="w-5 h-5 fill-current" viewBox="0 0 24 24">
+              <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
+            </svg>
+          </a>
+
+          {/* Facebook - Indigo Hover */}
+          <a href="#" className="p-3 rounded-full border border-white/10 hover:border-[#A2A2D0] hover:text-[#A2A2D0] transition-all group" aria-label="Facebook">
+            <svg className="w-5 h-5 fill-current" viewBox="0 0 24 24">
+              <path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z" />
+            </svg>
+          </a>
+        </div>
+      </div>
+
+      {/* NAVIGATION - Error was here */}
+      <div className="space-y-6">
+        <h4 className="text-[11px] uppercase tracking-[0.2em] text-stone-500 font-bold">Navigation</h4>
+        <ul className="space-y-4 text-sm font-medium">
+          <li>
+            <Link href="/" className="hover:text-[#30D5C8] transition-colors flex items-center gap-2 group">
+              Home <ArrowUpRight size={14} className="opacity-0 group-hover:opacity-100 transition-opacity"/>
+            </Link>
+          </li>
+          <li>
+            <Link href="/plantinfo" className="hover:text-[#FFC30B] transition-colors flex items-center gap-2 group">
+              Gallery <ArrowUpRight size={14} className="opacity-0 group-hover:opacity-100 transition-opacity"/>
+            </Link>
+          </li>
+        </ul>
+      </div>
+
+      {/* INQUIRIES */}
+      <div className="space-y-6">
+        <h4 className="text-[11px] uppercase tracking-[0.2em] text-stone-500 font-bold">Inquiries</h4>
+        <ul className="space-y-4 text-sm font-light text-stone-400">
+          <li className="flex items-start gap-3">
+            <MapPin size={18} className="text-[#FFC30B] shrink-0" />
+            <span>Mumbai, Maharashtra</span>
+          </li>
+          <li className="flex items-center gap-3">
+            <Mail size={18} className="text-[#30D5C8]" />
+            <a href="mailto:hello@bagisa.com">hello@bagisa.com</a>
+          </li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</footer>
       </body>
     </html>
   );
