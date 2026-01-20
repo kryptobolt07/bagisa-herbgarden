@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import Link from "next/link";
-import { Info } from "lucide-react";
-import ClientWrapper from "./components/page"; // Adjust path if needed
+import { Info,Bookmark } from "lucide-react";
+import ClientWrapper from "./components/page"; 
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -56,9 +56,9 @@ export default function RootLayout({
                 <Link href="/plantdisease" className="hover:text-white/70 transition-colors uppercase tracking-widest text-[11px] font-extrabold">Compendium</Link>
               </nav>
 
-              <button className="inline-flex items-center justify-center w-12 h-12 rounded-full border border-white/30 bg-white/10 backdrop-blur-md text-white hover:bg-white hover:text-black transition-all duration-300 shadow-xl">
-                <Info size={22} strokeWidth={2} />
-              </button>
+              <Link href="/plantcollection" className="inline-flex items-center justify-center w-12 h-12 rounded-full border border-white/30 bg-white/10 backdrop-blur-md text-white hover:bg-white hover:text-black transition-all duration-300 shadow-xl" >
+                <Bookmark size={22} strokeWidth={2} />
+              </Link>
             </div>
           </header>
 

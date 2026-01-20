@@ -1,12 +1,49 @@
 "use client";
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { AYUSH_INVENTORY, Plant } from '@/app/lib/plantData';
-import { Search, Command } from 'lucide-react';
+import { Search, Command, BookmarkPlus, CheckCircle2 } from 'lucide-react';
 
 const AyushCompendium: React.FC = () => {
   const [searchTerm, setSearchTerm] = useState<string>('');
   const [selectedDiscipline, setSelectedDiscipline] = useState<string>('All');
+  const [savedIds, setSavedIds] = useState<number[]>([]);
+
+  // Sync with Local Storage on mount to show which plants are already bookmarked
+  useEffect(() => {
+    const saved = localStorage.getItem("herb-collection");
+    if (saved) {
+      const parsed = JSON.parse(saved);
+      setSavedIds(parsed.map((p: any) => p.id));
+    }
+  }, []);
+
+  // Function to save plant data to local storage for the Bookmark page
+  const handleSaveToCollection = (plant: Plant) => {
+    const existingData = localStorage.getItem("herb-collection");
+    let collection = existingData ? JSON.parse(existingData) : [];
+
+    if (!collection.find((p: any) => p.id === plant.id)) {
+      // Map Compendium data structure to the Bookmark page's expected structure
+      const herbToSave = {
+        id: plant.id,
+        name: plant.name,
+        // Using a placeholder or actual image if available in your plantData
+        image: "/images/plants/default.png", 
+        discipline: plant.discipline[0], 
+        disease: plant.disease[0],
+      };
+      
+      const newCollection = [...collection, herbToSave];
+      localStorage.setItem("herb-collection", JSON.stringify(newCollection));
+      setSavedIds([...savedIds, plant.id]);
+    } else {
+      // Logic to remove if user clicks again (optional toggle)
+      const newCollection = collection.filter((p: any) => p.id !== plant.id);
+      localStorage.setItem("herb-collection", JSON.stringify(newCollection));
+      setSavedIds(savedIds.filter(id => id !== plant.id));
+    }
+  };
 
   const isSearching = searchTerm.trim().length > 0 || selectedDiscipline !== 'All';
 
@@ -33,21 +70,21 @@ const AyushCompendium: React.FC = () => {
 
   return (
     <div className="relative min-h-screen w-full font-sans overflow-hidden">
-      {/* 1. BACKGROUND IMAGE OVERLAY */}
+      
       <div 
         className="fixed inset-0 z-0 bg-cover bg-center bg-no-repeat"
-        style={{ backgroundImage: `url('/images/image2.png')` }} // Replace with your actual path
+        style={{ backgroundImage: `url('/images/image2.png')` }} 
       />
-      {/* 2. MAIN CONTENT OVERLAY */}
+      
       <div className="relative z-10 flex flex-col items-center px-6 pt-24 pb-20 min-h-screen bg-white/10 backdrop-blur-[2px]">
         
-        {/* 3. GLASS SEARCH BAR (Matching Reference) */}
+        {/* Search Header */}
         <div className="w-full max-w-2xl group transition-all duration-500">
           <div className="relative flex items-center bg-white/70 backdrop-blur-xl border border-white/40 shadow-2xl rounded-2xl p-1">
             <Search className="absolute left-4 text-gray-400 w-5 h-5" />
             <input
               type="text"
-              placeholder="What are you looking for?"
+              placeholder="Search for herbs or ailments..."
               className="w-full pl-12 pr-16 py-4 bg-transparent border-none focus:ring-0 text-gray-800 placeholder-gray-500 text-lg"
               onChange={(e) => setSearchTerm(e.target.value)}
             />
@@ -56,7 +93,6 @@ const AyushCompendium: React.FC = () => {
             </div>
           </div>
           
-          {/* Discipline Pills (Inline Filter) */}
           <div className="flex justify-center gap-2 mt-4">
             {['All', 'Ayurveda', 'Unani', 'Siddha'].map((d) => (
               <button
@@ -74,19 +110,32 @@ const AyushCompendium: React.FC = () => {
           </div>
         </div>
 
-        {/* 4. DYNAMIC RESULTS GRID */}
+        {/* Results Grid */}
         <div className="mt-12 w-full max-w-5xl">
           {!isSearching ? (
              <div className="h-64 rounded-3xl border border-white/30 bg-white/10 backdrop-blur-md flex items-center justify-center">
-                <p className="text-gray-500 font-light italic">Botanical records will appear here...</p>
+                <p className="text-gray-500 font-light italic">Start searching to explore botanical records...</p>
              </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 animate-in fade-in zoom-in duration-700">
               {recommendations.map((plant) => (
                 <div 
                   key={plant.id} 
-                  className="bg-white/40 backdrop-blur-lg border border-white/40 rounded-3xl p-6 shadow-xl hover:shadow-2xl transition-all hover:-translate-y-1"
+                  className="bg-white/40 backdrop-blur-lg border border-white/40 rounded-3xl p-6 shadow-xl hover:shadow-2xl transition-all hover:-translate-y-1 relative"
                 >
+                  {/* Integrated Save/Bookmark Button */}
+                  <button 
+                    onClick={() => handleSaveToCollection(plant)}
+                    className="absolute top-4 right-4 p-2 rounded-full bg-white/20 hover:bg-white/50 transition-colors"
+                    title={savedIds.includes(plant.id) ? "Remove from Collection" : "Add to Collection"}
+                  >
+                    {savedIds.includes(plant.id) ? (
+                      <CheckCircle2 className="text-teal-600 w-6 h-6" />
+                    ) : (
+                      <BookmarkPlus className="text-gray-500 w-6 h-6" />
+                    )}
+                  </button>
+
                   <div className="flex flex-wrap gap-1 mb-3">
                     {plant.discipline.map(disc => (
                       <span key={disc} className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${getDisciplineStyles(disc)}`}>
@@ -94,12 +143,12 @@ const AyushCompendium: React.FC = () => {
                       </span>
                     ))}
                   </div>
-                  <h3 className="text-xl font-bold text-gray-800">{plant.name}</h3>
+                  <h3 className="text-xl font-bold text-gray-800 pr-8">{plant.name}</h3>
                   <p className="text-xs italic text-gray-500 mb-4">{plant.botanical}</p>
                   
                   <div className="space-y-1 text-sm text-gray-700 mb-4">
-                    <p><strong>Part:</strong> {plant.part}</p>
-                    <p className="line-clamp-1"><strong>Origin:</strong> {plant.origin}</p>
+                    <p><strong>Part Used:</strong> {plant.part}</p>
+                    <p className="line-clamp-1"><strong>Habitat:</strong> {plant.origin}</p>
                   </div>
 
                   <div className="flex flex-wrap gap-1">

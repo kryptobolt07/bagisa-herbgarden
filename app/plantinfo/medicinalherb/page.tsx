@@ -46,7 +46,7 @@ export default function MedicinalHerb() {
         .animate-content { animation: slideFadeUp 0.8s ease-out forwards; }
       `}</style>
 
-      {/* HEADER */}
+
       <header className="absolute top-0 left-0 w-full p-10 flex justify-between items-center z-[100] pointer-events-none">
         <div className="pointer-events-auto">
           <h2 className="text-white text-2xl font-black tracking-[0.4em] uppercase">
@@ -66,7 +66,7 @@ export default function MedicinalHerb() {
         </Link>
       </header>
 
-      {/* BACKGROUND & CARDS */}
+      
       {herbs.map((item, i) => {
         const step = (i - active + herbs.length) % herbs.length;
         const isActive = step === 0;
@@ -90,7 +90,7 @@ export default function MedicinalHerb() {
               filter: isActive ? (isDetailOpen ? "brightness(0.25) blur(15px)" : "brightness(0.6)") : "brightness(1)",
             }}
           >
-            {/* FRONT PAGE CONTENT */}
+            
             {!isDetailOpen && isActive && (
               <div className="absolute top-1/2 left-[10%] -translate-y-1/2 z-20 max-w-lg">
                 <h1 className="text-[clamp(50px,9vw,95px)] font-black text-white uppercase leading-[0.85] animate-content">
@@ -119,10 +119,10 @@ export default function MedicinalHerb() {
         </div>
       )}
 
-      {/* DETAIL OVERLAY */}
+      
       {isDetailOpen && (
         <div className="absolute inset-0 z-50 p-12 text-white animate-content pointer-events-none">
-          {/* Top Row Containers */}
+          
           <div className="absolute top-[18%] left-[8%] p-8 bg-white/5 backdrop-blur-2xl border border-white/10 rounded-3xl w-80 pointer-events-auto">
             <h3 className="text-amber-400 font-bold uppercase text-[10px] tracking-[0.3em]">Native Habitat</h3>
             <p className="text-2xl font-light mt-2">{currentHerb.origin}</p>
@@ -133,7 +133,7 @@ export default function MedicinalHerb() {
             <p className="text-2xl font-light mt-2">{currentHerb.usage}</p>
           </div>
 
-          {/* Bottom Right Detailed Description */}
+          
           <div className="absolute bottom-[10%] right-[8%] p-10 bg-black/40 backdrop-blur-3xl border border-white/10 rounded-[40px] w-[450px] pointer-events-auto">
             <h3 className="text-amber-500 font-bold uppercase text-xs tracking-widest mb-4">Medicinal Profile</h3>
             <p className="text-xl font-light leading-relaxed text-white/90 italic">
@@ -150,7 +150,7 @@ export default function MedicinalHerb() {
             </div>
           </div>
 
-          {/* Close Details Button */}
+          
           <div className="absolute bottom-[10%] left-[8%] pointer-events-auto">
              <button 
                 onClick={() => setIsDetailOpen(false)}
@@ -166,7 +166,7 @@ export default function MedicinalHerb() {
              </button>
           </div>
 
-          {/* Background Watermark */}
+          
           <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 text-center pointer-events-none opacity-[0.05]">
              <h2 className="text-[22vw] font-black uppercase whitespace-nowrap tracking-tighter italic text-amber-500">{currentHerb.name}</h2>
           </div>
