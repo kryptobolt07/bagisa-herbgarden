@@ -11,19 +11,22 @@ export default function HerbScanner() {
 
   useEffect(() => {
     async function setup() {
-      // 1. Load Model and Labels
-      const loadedModel = await tf.loadLayersModel('/model/model.json');
-      const labelData = await fetch('/model/labels.json').then(res => res.json());
-      
-      setModel(loadedModel);
-      setLabels(labelData);
-      setPrediction("Model Ready! Show me a herb.");
+      try {
+        const loadedModel = await tf.loadLayersModel('/model/model.json');
+        const labelData = await fetch('/model/labels.json').then(res => res.json());
+        
+        setModel(loadedModel);
+        setLabels(labelData);
+        setPrediction("Ready to scan!");
 
-      // 2. Start Webcam
-      const stream = await navigator.mediaDevices.getUserMedia({ 
-        video: { facingMode: 'environment' } // Uses back camera on mobile
-      });
-      if (videoRef.current) videoRef.current.srcObject = stream;
+        const stream = await navigator.mediaDevices.getUserMedia({ 
+          video: { facingMode: 'environment' } 
+        });
+        if (videoRef.current) videoRef.current.srcObject = stream;
+      } catch (err) {
+        console.error("Setup error:", err);
+        setPrediction("Error loading camera/model");
+      }
     }
     setup();
   }, []);
@@ -31,24 +34,22 @@ export default function HerbScanner() {
   const detectFrame = async () => {
     if (model && videoRef.current && videoRef.current.readyState === 4) {
       const video = videoRef.current;
-
-      // 3. Pre-process frame to match MobileNetV2 (224x224)
       const tensor = tf.browser.fromPixels(video)
         .resizeBilinear([224, 224])
         .expandDims(0)
-        .div(255.0); // Normalize pixels to [0, 1]
+        .div(255.0);
 
       const predictions = model.predict(tensor) as tf.Tensor;
       const data = await predictions.data();
 
-      // 4. Find the best match
       const maxConfidence = Math.max(...Array.from(data));
       const bestIndex = data.indexOf(maxConfidence);
 
-      setPrediction(labels[bestIndex]);
-      setConfidence(Math.round(maxConfidence * 100));
+      if (maxConfidence > 0.3) {
+        setPrediction(labels[bestIndex]);
+        setConfidence(Math.round(maxConfidence * 100));
+      }
 
-      // Clean up memory
       tensor.dispose();
       predictions.dispose();
     }
@@ -56,30 +57,84 @@ export default function HerbScanner() {
   };
 
   return (
-    <div className="flex flex-col items-center p-4 bg-slate-900 min-h-screen text-white">
-      <h1 className="text-2xl font-bold mb-4">Herb Scanner AI</h1>
-      
-      <div className="relative rounded-2xl overflow-hidden border-4 border-green-500 shadow-xl">
-        <video 
-          ref={videoRef} 
-          onLoadedData={detectFrame}
-          autoPlay 
-          playsInline 
-          muted 
-          className="w-full max-w-md h-[400px] object-cover"
-        />
-        <div className="absolute bottom-0 w-full bg-black/60 p-4 text-center">
-          <p className="text-xl font-semibold text-green-400">{prediction}</p>
-          <p className="text-sm text-gray-300">Confidence: {confidence}%</p>
+    <div 
+      className="relative flex flex-col items-center p-4 md:p-8 min-h-screen text-white bg-cover bg-fixed bg-center bg-no-repeat overflow-x-hidden"
+      style={{ backgroundImage: "url('/images/download.jpeg')" }} 
+    >
+      <div className="absolute inset-0 bg-black/70 z-0"></div>
+
+      <div className="relative z-10 flex flex-col items-center mt-8 md:mt-16 w-full max-w-5xl text-center">
+        
+        {/* RESPONSIVE HEADING */}
+        <h1 className="text-5xl sm:text-7xl md:text-8xl lg:text-9xl font-black text-white mb-4 tracking-tighter leading-none">
+          HerbiScan<span className="text-teal-400">.</span>
+        </h1>
+
+        {/* RESPONSIVE SUBTEXT */}
+        <p className="text-sm sm:text-base md:text-xl text-stone-300 mb-8 md:mb-12 max-w-2xl px-4 leading-relaxed font-medium tracking-tight" style={{ fontFamily: "'Saira', sans-serif" }}>
+          Don't know the herb? Bagisa HerbiScan is here for you. <br className="hidden md:block" /> Just point your camera!
+        </p>
+        
+        {/* RESPONSIVE SCANNER WINDOW */}
+        <div className="relative w-full max-w-[900px] aspect-[4/5] sm:aspect-[16/9] md:aspect-[21/9] rounded-[2rem] md:rounded-[3rem] overflow-hidden border border-white/10 shadow-2xl backdrop-blur-md">
+          <video 
+            ref={videoRef} 
+            onLoadedData={detectFrame}
+            autoPlay 
+            playsInline 
+            muted 
+            className="w-full h-full object-cover scale-x-[-1]" 
+          />
+          
+          {/* Scanning Line Animation */}
+          <div className="absolute inset-0 pointer-events-none border-t-2 border-teal-400/50 animate-scan shadow-[0_-10px_30px_rgba(48,213,200,0.5)]"></div>
+
+          {/* RESULTS BAR - STACKED ON MOBILE, ROW ON DESKTOP */}
+          <div className="absolute bottom-0 w-full bg-black/60 backdrop-blur-2xl px-6 py-4 md:px-10 md:py-6 border-t border-white/10 flex flex-col sm:flex-row items-center justify-between gap-4">
+            <div className="flex flex-col items-center sm:items-start text-center sm:text-left">
+              <span className="text-[9px] md:text-[10px] text-teal-400 font-black uppercase tracking-[0.2em] mb-1">Herb Identified</span>
+              <p className="text-lg md:text-3xl font-bold tracking-tight text-white">{prediction}</p>
+            </div>
+            
+            <div className="flex flex-col items-center sm:items-end w-full sm:w-48 lg:w-64">
+               <div className="flex justify-between w-full mb-2">
+                  <span className="text-[9px] md:text-[10px] text-stone-400 uppercase font-bold tracking-widest">Confidence Score</span>
+                  <span className="text-[10px] md:text-xs text-white font-bold">{confidence}%</span>
+               </div>
+               <div className="w-full bg-white/10 h-1.5 md:h-2 rounded-full overflow-hidden">
+                <div 
+                  className="bg-teal-400 h-full transition-all duration-700 ease-out" 
+                  style={{ width: `${confidence}%` }}
+                ></div>
+              </div>
+            </div>
+          </div>
         </div>
+
+        {/* ACTION BUTTON */}
+        <button 
+          onClick={() => window.location.reload()}
+          className="mt-10 md:mt-16 px-8 md:px-14 py-4 md:py-5 bg-teal-500/10 border border-teal-500/30 text-teal-400 backdrop-blur-md rounded-2xl font-black text-[10px] md:text-xs tracking-[0.3em] hover:bg-teal-500 hover:text-white transition-all active:scale-95 uppercase shadow-xl"
+        >
+          Reset Scanner
+        </button>
       </div>
 
-      <button 
-        onClick={() => window.location.reload()}
-        className="mt-8 px-6 py-2 bg-green-600 rounded-full hover:bg-green-700 transition"
-      >
-        Reset Scanner
-      </button>
+      <style jsx global>{`
+        @import url('https://fonts.googleapis.com/css2?family=Saira:wght@400;600&display=swap');
+
+        @keyframes scan {
+          0% { top: 0%; opacity: 0; }
+          20% { opacity: 1; }
+          80% { opacity: 1; }
+          100% { top: 100%; opacity: 0; }
+        }
+        .animate-scan {
+          position: absolute;
+          width: 100%;
+          animation: scan 3s linear infinite;
+        }
+      `}</style>
     </div>
   );
 }

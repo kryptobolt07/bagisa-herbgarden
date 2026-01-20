@@ -7,14 +7,11 @@ export default function ClientWrapper({ children }: { children: React.ReactNode 
   const [isLoading, setIsLoading] = useState(true);
   const pathname = usePathname();
 
-  // Handle Page Transitions
   useEffect(() => {
-    setIsLoading(true); // Trigger loader on path change
-    
+    setIsLoading(true);
     const timer = setTimeout(() => {
       setIsLoading(false);
-    }, 1200); // Shorter duration for transitions to keep UX snappy
-
+    }, 1200);
     return () => clearTimeout(timer);
   }, [pathname]);
 
@@ -25,11 +22,16 @@ export default function ClientWrapper({ children }: { children: React.ReactNode 
           0%, 100% { opacity: 1; transform: scale(1); }
           50% { opacity: 0.7; transform: scale(1.05); }
         }
-        @keyframes loaderLine {
-          0% { width: 0%; left: 0; }
+        
+        /* UPDATED: Loading line with color shifting tricolor gradient */
+        @keyframes loaderLineTris {
+          0% { width: 0%; left: 0; background-color: #30D5C8; } /* Teal */
+          33% { background-color: #FFC30B; }                     /* Yellow */
           50% { width: 100%; left: 0; }
-          100% { width: 0%; left: 100%; }
+          66% { background-color: #4B0082; }                     /* Purple */
+          100% { width: 0%; left: 100%; background-color: #30D5C8; }
         }
+
         .loader-container {
           position: fixed;
           inset: 0;
@@ -42,23 +44,16 @@ export default function ClientWrapper({ children }: { children: React.ReactNode 
           transition: opacity 0.5s ease-in-out, visibility 0.5s;
           pointer-events: none;
         }
-        .loader-active {
-          opacity: 1;
-          visibility: visible;
-          pointer-events: all;
-        }
-        .loader-hidden {
-          opacity: 0;
-          visibility: hidden;
-        }
+        .loader-active { opacity: 1; visibility: visible; pointer-events: all; }
+        .loader-hidden { opacity: 0; visibility: hidden; }
+        .flip-horizontal { transform: scaleX(-1); }
       `}} />
 
       {/* LOADING OVERLAY */}
       <div className={`loader-container ${isLoading ? 'loader-active' : 'loader-hidden'}`}>
         <div className="relative flex flex-col items-center">
-          {/* Botanical Decoration using your uploaded plant4.png */}
+          
           <div className="absolute -top-32 -left-32 w-64 h-64 opacity-20 rotate-45 pointer-events-none">
-            <img src="/plant4.png" alt="" className="w-full h-full object-contain" />
           </div>
           
           <h1 className="elsie-font text-7xl md:text-8xl text-stone-900 mb-4" 
@@ -66,10 +61,11 @@ export default function ClientWrapper({ children }: { children: React.ReactNode 
             Bagisa
           </h1>
           
-          <div className="w-48 h-[2px] bg-stone-100 overflow-hidden relative">
+          {/* THE UPDATED TRICOLOR DASH */}
+          <div className="w-48 h-[3px] bg-stone-100 overflow-hidden relative rounded-full">
             <div 
-              className="absolute h-full bg-[#30D5C8]" 
-              style={{ animation: 'loaderLine 1.5s infinite ease-in-out' }}
+              className="absolute h-full" 
+              style={{ animation: 'loaderLineTris 2s infinite ease-in-out' }}
             ></div>
           </div>
           
@@ -78,7 +74,6 @@ export default function ClientWrapper({ children }: { children: React.ReactNode 
           </p>
 
           <div className="absolute -bottom-32 -right-32 w-64 h-64 opacity-20 -rotate-12 pointer-events-none">
-            <img src="/plant4.png" alt="" className="w-full h-full object-contain flip-horizontal" />
           </div>
         </div>
       </div>
