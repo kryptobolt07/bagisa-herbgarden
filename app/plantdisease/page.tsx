@@ -39,31 +39,31 @@ const AyushCompendium: React.FC = () => {
 
   const handleSaveToCollection = (plant: Plant) => {
     const existingData = localStorage.getItem("herb-collection");
-    let collection: StoredHerb[] = existingData ? JSON.parse(existingData) : [];
+    let collection: any[] = existingData ? JSON.parse(existingData) : [];
 
-    // FIX: Use Number() on both sides and check for equality
-    // This removes the "no overlap" type error
-    const isAlreadySaved = collection.some((p) => Number(p.id) === Number(plant.id));
+    // FIX: We cast both to Number and use .some() for a cleaner boolean check
+    // This removes the "no overlap" error by ensuring both sides are identical types
+    const isAlreadySaved = collection.some((p: any) => Number(p.id) === Number(plant.id));
 
     if (!isAlreadySaved) {
-      const herbToSave: StoredHerb = {
-        id: Number(plant.id),
+      const herbToSave = {
+        id: Number(plant.id), // Ensure stored ID is a number
         name: plant.name,
         botanical: plant.botanical, 
         part: plant.part,           
         image: "/images/plants/default.png", 
-        discipline: plant.discipline[0] || 'General', 
-        disease: plant.disease[0] || 'General',
+        discipline: plant.discipline[0], 
+        disease: plant.disease[0],
       };
       
       const newCollection = [...collection, herbToSave];
       localStorage.setItem("herb-collection", JSON.stringify(newCollection));
-      setSavedIds(prev => [...prev, Number(plant.id)]);
+      setSavedIds([...savedIds, Number(plant.id)]);
     } else {
-      // FIX: Apply the same Number() logic for filtering
-      const newCollection = collection.filter((p) => Number(p.id) !== Number(plant.id));
+      // FIX: Apply the same Number casting here to ensure the filter works correctly
+      const newCollection = collection.filter((p: any) => Number(p.id) !== Number(plant.id));
       localStorage.setItem("herb-collection", JSON.stringify(newCollection));
-      setSavedIds(prev => prev.filter(id => id !== Number(plant.id)));
+      setSavedIds(savedIds.filter(id => id !== Number(plant.id)));
     }
   };
 
