@@ -37,14 +37,14 @@ export default function LandingPage() {
           <div className="flex-1 flex flex-col md:flex-row items-center justify-center md:justify-start px-6 md:px-20 py-12 text-white">
             <div className="w-full md:w-1/2 flex flex-col items-center md:items-start text-center md:text-left gap-6">
               <h1 className="text-4xl sm:text-6xl md:text-8xl font-serif leading-[1.1] animate-in slide-in-from-left duration-1000">
-                Find the perfect <br />
-                <span className="italic">complement</span>
+                From Nature<br />
+                <span className="italic">with care</span>
               </h1>
               <p className="text-white/80 max-w-sm text-base md:text-lg animate-in fade-in duration-1000 delay-300">
                 Bagisa brings the serenity of an herbal sanctuary into your modern living space.
               </p>
               <button className="px-8 md:px-10 py-3 md:py-4 bg-white text-stone-900 rounded-full font-bold hover:bg-indigo-50 transition-all shadow-xl hover:scale-105 active:scale-95">
-                Explore Now
+                <Link href="/plantinfo">Explore Now</Link>
               </button>
             </div>
           </div>

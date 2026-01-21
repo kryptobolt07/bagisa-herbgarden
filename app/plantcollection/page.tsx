@@ -1,17 +1,16 @@
 "use client";
 import { useState, useEffect } from "react";
-import { Trash2, X, ChevronDown, Bookmark, BookmarkCheck, Download, Globe, Sprout } from "lucide-react";
+import { Trash2, ChevronDown, Bookmark, BookmarkCheck, Download, Globe } from "lucide-react";
 import { jsPDF } from "jspdf";
 
 interface Herb {
   id: number;
   name: string;
-  biologicalName: string; // Added Biological Name
-  image: string;
+  biologicalName: string;
   discipline: string;
   disease: string;
   origin: string; 
-  part: string; // Added Part of Plant
+  part: string;
 }
 
 export default function BookMark() {
@@ -27,15 +26,13 @@ export default function BookMark() {
     }
   }, []);
 
-  // --- PDF GENERATION WITH LOGO & NEW FIELDS ---
   const downloadPDF = () => {
     const doc = new jsPDF();
     const date = new Date().toLocaleDateString();
 
-    // Bagisa Logo in Elise-style (Times Italic)
     doc.setFont("times", "italic");
     doc.setFontSize(26);
-    doc.setTextColor(48, 213, 200); // Teal (#30D5C8)
+    doc.setTextColor(48, 213, 200); 
     doc.text("Bagisa.", 165, 20);
 
     doc.setFont("helvetica", "bold");
@@ -93,13 +90,14 @@ export default function BookMark() {
 
   return (
     <div 
-      className="min-h-screen w-full bg-cover bg-fixed bg-center py-12 md:py-24 px-6"
+      className="min-h-screen w-full bg-cover bg-fixed bg-center pt-32 pb-12 md:pt-48 md:pb-24 px-6"
       style={{ backgroundImage: "url('/images/Green background.jpeg')" }} 
     >
       <div className="max-w-7xl mx-auto">
-        <header className="mb-16 flex flex-col lg:flex-row lg:items-end justify-between gap-8">
+        {/* Header with increased margin-top indirectly via container padding and mb-20 */}
+        <header className="mb-20 flex flex-col lg:flex-row lg:items-end justify-between gap-8">
           <div className="reveal">
-            <h1 className="text-6xl md:text-8xl font-black text-white mb-4 tracking-tighter">
+            <h1 className="text-6xl md:text-8xl font-black text-white mb-6 tracking-tighter">
               Collection<span className="text-teal-400">.</span>
             </h1>
             <div className="h-2 w-36 bg-yellow-400 rounded-full"></div>
@@ -140,9 +138,8 @@ export default function BookMark() {
             {filteredCollection.map((herb) => (
               <div 
                 key={herb.id} 
-                className="group relative p-[2px] rounded-[2.5rem] overflow-hidden"
+                className="group relative p-[2px] rounded-[2rem] overflow-hidden"
               >
-                {/* REVOLVING TRICOLOR BORDER */}
                 <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-500" 
                      style={{ 
                        background: 'conic-gradient(from 0deg, #30D5C8, #FFC30B, #4B0082, #30D5C8)',
@@ -150,41 +147,38 @@ export default function BookMark() {
                      }} 
                 />
 
-                <div className="relative bg-[#0d1a0d]/90 backdrop-blur-2xl rounded-[2.4rem] p-6 h-full z-10 border border-white/5 flex flex-col">
+                <div className="relative bg-[#0d1a0d]/90 backdrop-blur-2xl rounded-[1.9rem] p-8 h-full z-10 border border-white/5 flex flex-col justify-between min-h-[240px]">
                   <button 
                     onClick={() => toggleBookmark(herb.id)}
-                    className="absolute top-8 right-8 z-20 p-2.5 rounded-xl bg-black/40 border border-white/10 text-white hover:bg-white/20 transition-all"
+                    className="absolute top-6 right-6 z-20 p-2.5 rounded-xl bg-black/40 border border-white/10 text-white hover:bg-white/20 transition-all"
                   >
                     {bookmarks.includes(herb.id) ? <BookmarkCheck className="text-yellow-400 fill-current" /> : <Bookmark />}
                   </button>
 
-                  {/* SQUARE IMAGE */}
-                  <div className="aspect-square overflow-hidden rounded-[1.8rem] mb-6 shadow-2xl bg-stone-900">
-                    <img src={herb.image} className="w-full h-full object-cover group-hover:scale-110 transition-all duration-700" alt={herb.name} />
+                  <div>
+                    <div className="flex gap-2 mb-4">
+                      <span className="text-[10px] font-black tracking-widest uppercase bg-teal-500/20 text-teal-400 px-3 py-1 rounded-md border border-teal-500/30">
+                        {herb.part}
+                      </span>
+                      <span className="text-[10px] font-black tracking-widest uppercase bg-yellow-500/20 text-yellow-400 px-3 py-1 rounded-md border border-yellow-500/30">
+                        {herb.discipline}
+                      </span>
+                    </div>
+
+                    <h3 className="text-3xl font-bold text-white leading-tight mb-1">{herb.name}</h3>
+                    <p className="text-[#A2A2D0] italic text-sm mb-6">{herb.biologicalName}</p>
+                    
+                    <div className="flex items-center gap-2 text-stone-400 text-xs uppercase tracking-widest">
+                      <Globe size={14} className="text-teal-500" />
+                      {herb.origin}
+                    </div>
                   </div>
 
-                  <div className="flex-1 flex flex-col justify-between">
-                    <div>
-                      <div className="flex gap-2 mb-3">
-                        <span className="text-[9px] font-black tracking-widest uppercase bg-teal-500/20 text-teal-400 px-3 py-1 rounded-md border border-teal-500/30">
-                          {herb.part}
-                        </span>
-                      </div>
-
-                      <h3 className="text-2xl font-bold text-white leading-tight">{herb.name}</h3>
-                      <p className="text-[#A2A2D0] italic text-xs mb-4">{herb.biologicalName}</p>
-                      
-                      <div className="flex items-center gap-2 text-stone-400 text-[10px] uppercase tracking-widest">
-                        <Globe size={12} className="text-teal-500" />
-                        {herb.origin}
-                      </div>
-                    </div>
-
-                    <div className="pt-4 mt-4 border-t border-white/5 flex justify-end">
-                      <button onClick={() => removeFromCollection(herb.id)} className="p-2 text-stone-600 hover:text-red-500 transition-all">
-                        <Trash2 size={18} />
-                      </button>
-                    </div>
+                  <div className="pt-6 mt-6 border-t border-white/10 flex justify-between items-center">
+                    <span className="text-stone-500 text-[10px] font-bold uppercase tracking-tighter">Ailment: {herb.disease}</span>
+                    <button onClick={() => removeFromCollection(herb.id)} className="p-2 text-stone-600 hover:text-red-500 transition-all">
+                      <Trash2 size={20} />
+                    </button>
                   </div>
                 </div>
               </div>
@@ -192,7 +186,7 @@ export default function BookMark() {
           </div>
         ) : (
           <div className="text-center py-40 bg-white/5 backdrop-blur-3xl rounded-[4rem] border-2 border-dashed border-white/10 text-white/40">
-            No herbs found.
+            No herbs found in your collection.
           </div>
         )}
       </div>

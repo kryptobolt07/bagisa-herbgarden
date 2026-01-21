@@ -9,26 +9,34 @@ const AyushCompendium: React.FC = () => {
   const [selectedDiscipline, setSelectedDiscipline] = useState<string>('All');
   const [savedIds, setSavedIds] = useState<number[]>([]);
 
-  // Sync with Local Storage on mount to show which plants are already bookmarked
+  // Sync with Local Storage on mount
   useEffect(() => {
     const saved = localStorage.getItem("herb-collection");
     if (saved) {
-      const parsed = JSON.parse(saved);
-      setSavedIds(parsed.map((p: any) => p.id));
+      try {
+        const parsed = JSON.parse(saved);
+        // Fix: Explicitly convert to Number to resolve type mismatch
+        const ids = parsed.map((p: any) => Number(p.id));
+        setSavedIds(ids);
+      } catch (error) {
+        console.error("Error parsing local storage", error);
+      }
     }
   }, []);
 
-  // Function to save plant data to local storage for the Bookmark page
   const handleSaveToCollection = (plant: Plant) => {
     const existingData = localStorage.getItem("herb-collection");
     let collection = existingData ? JSON.parse(existingData) : [];
 
-    if (!collection.find((p: any) => p.id === plant.id)) {
-      // Map Compendium data structure to the Bookmark page's expected structure
+    // Fix: Use Number() for safe comparison
+    const isAlreadySaved = collection.find((p: any) => Number(p.id) === plant.id);
+
+    if (!isAlreadySaved) {
       const herbToSave = {
         id: plant.id,
         name: plant.name,
-        // Using a placeholder or actual image if available in your plantData
+        botanical: plant.botanical, // Added: Biological name
+        part: plant.part,           // Added: Part of plant
         image: "/images/plants/default.png", 
         discipline: plant.discipline[0], 
         disease: plant.disease[0],
@@ -38,8 +46,7 @@ const AyushCompendium: React.FC = () => {
       localStorage.setItem("herb-collection", JSON.stringify(newCollection));
       setSavedIds([...savedIds, plant.id]);
     } else {
-      // Logic to remove if user clicks again (optional toggle)
-      const newCollection = collection.filter((p: any) => p.id !== plant.id);
+      const newCollection = collection.filter((p: any) => Number(p.id) !== plant.id);
       localStorage.setItem("herb-collection", JSON.stringify(newCollection));
       setSavedIds(savedIds.filter(id => id !== plant.id));
     }
@@ -70,7 +77,6 @@ const AyushCompendium: React.FC = () => {
 
   return (
     <div className="relative min-h-screen w-full font-sans overflow-hidden">
-      
       <div 
         className="fixed inset-0 z-0 bg-cover bg-center bg-no-repeat"
         style={{ backgroundImage: `url('/images/image2.png')` }} 
@@ -123,7 +129,6 @@ const AyushCompendium: React.FC = () => {
                   key={plant.id} 
                   className="bg-white/40 backdrop-blur-lg border border-white/40 rounded-3xl p-6 shadow-xl hover:shadow-2xl transition-all hover:-translate-y-1 relative"
                 >
-                  {/* Integrated Save/Bookmark Button */}
                   <button 
                     onClick={() => handleSaveToCollection(plant)}
                     className="absolute top-4 right-4 p-2 rounded-full bg-white/20 hover:bg-white/50 transition-colors"
