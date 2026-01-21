@@ -4,9 +4,9 @@ import React, { useState, useMemo, useEffect } from 'react';
 import { AYUSH_INVENTORY, Plant } from '@/app/lib/plantData';
 import { Search, Command, BookmarkPlus, CheckCircle2 } from 'lucide-react';
 
-// Define the shape of the herb object stored in LocalStorage
+// Explicitly define the shape for the stored items
 interface StoredHerb {
-  id: number | string;
+  id: string;
   name: string;
   botanical: string;
   part: string;
@@ -18,7 +18,12 @@ interface StoredHerb {
 const AyushCompendium: React.FC = () => {
   const [searchTerm, setSearchTerm] = useState<string>('');
   const [selectedDiscipline, setSelectedDiscipline] = useState<string>('All');
-  const [savedIds, setSavedIds] = useState<number[]>([]);
+  const [savedIds, setSavedIds] = useState<string[]>([]);
+
+  // Unique key helper to prevent "select-all" bookmark bug
+  const getUniqueKey = (plant: Plant): string => {
+    return plant.id ? String(plant.id) : plant.botanical.replace(/\s+/g, '-').toLowerCase();
+  };
 
   // Sync with Local Storage on mount
   useEffect(() => {
@@ -26,11 +31,7 @@ const AyushCompendium: React.FC = () => {
     if (saved) {
       try {
         const parsed: StoredHerb[] = JSON.parse(saved);
-        // Map to number and filter out any invalid entries
-        const ids = parsed
-          .map((p) => Number(p.id))
-          .filter((id) => !isNaN(id));
-        setSavedIds(ids);
+        setSavedIds(parsed.map((p: StoredHerb) => p.id));
       } catch (error) {
         console.error("Error parsing local storage", error);
       }
@@ -38,32 +39,30 @@ const AyushCompendium: React.FC = () => {
   }, []);
 
   const handleSaveToCollection = (plant: Plant) => {
+    const plantKey = getUniqueKey(plant);
     const existingData = localStorage.getItem("herb-collection");
-    let collection: any[] = existingData ? JSON.parse(existingData) : [];
+    let collection: StoredHerb[] = existingData ? JSON.parse(existingData) : [];
 
-    // FIX: We cast both to Number and use .some() for a cleaner boolean check
-    // This removes the "no overlap" error by ensuring both sides are identical types
-    const isAlreadySaved = collection.some((p: any) => Number(p.id) === Number(plant.id));
+    const isAlreadySaved = collection.some((p: StoredHerb) => p.id === plantKey);
 
     if (!isAlreadySaved) {
-      const herbToSave = {
-        id: Number(plant.id), // Ensure stored ID is a number
+      const herbToSave: StoredHerb = {
+        id: plantKey,
         name: plant.name,
         botanical: plant.botanical, 
         part: plant.part,           
         image: "/images/plants/default.png", 
-        discipline: plant.discipline[0], 
-        disease: plant.disease[0],
+        discipline: plant.discipline[0] || "General", 
+        disease: plant.disease[0] || "General",
       };
       
       const newCollection = [...collection, herbToSave];
       localStorage.setItem("herb-collection", JSON.stringify(newCollection));
-      setSavedIds([...savedIds, Number(plant.id)]);
+      setSavedIds(prev => [...prev, plantKey]);
     } else {
-      // FIX: Apply the same Number casting here to ensure the filter works correctly
-      const newCollection = collection.filter((p: any) => Number(p.id) !== Number(plant.id));
+      const newCollection = collection.filter((p: StoredHerb) => p.id !== plantKey);
       localStorage.setItem("herb-collection", JSON.stringify(newCollection));
-      setSavedIds(savedIds.filter(id => id !== Number(plant.id)));
+      setSavedIds(prev => prev.filter(id => id !== plantKey));
     }
   };
 
@@ -81,13 +80,26 @@ const AyushCompendium: React.FC = () => {
 
   const recommendations = useMemo(() => {
     if (!isSearching) return [];
-    return AYUSH_INVENTORY.filter((plant) => {
+
+    // Filter plants
+    const filtered = AYUSH_INVENTORY.filter((plant: Plant) => {
       const matchesSearch = 
         plant.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        plant.disease.some(d => d.toLowerCase().includes(searchTerm.toLowerCase()));
+        plant.botanical.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        plant.disease.some((d: string) => d.toLowerCase().includes(searchTerm.toLowerCase()));
+      
       const matchesDiscipline = selectedDiscipline === 'All' || plant.discipline.includes(selectedDiscipline);
+      
       return matchesSearch && matchesDiscipline;
     });
+
+    // Fix "repeating stuff" by deduplicating by botanical name
+    const uniqueMap = new Map<string, Plant>();
+    filtered.forEach((item: Plant) => {
+      uniqueMap.set(item.botanical, item);
+    });
+    return Array.from(uniqueMap.values());
+
   }, [searchTerm, selectedDiscipline, isSearching]);
 
   return (
@@ -107,7 +119,7 @@ const AyushCompendium: React.FC = () => {
               type="text"
               placeholder="Search for herbs or ailments..."
               className="w-full pl-12 pr-16 py-4 bg-transparent border-none focus:ring-0 text-gray-800 placeholder-gray-500 text-lg"
-              onChange={(e) => setSearchTerm(e.target.value)}
+              onChange={(e: React.ChangeEvent<HTMLInputElement>) => setSearchTerm(e.target.value)}
             />
             <div className="absolute right-4 flex items-center gap-1 text-gray-400 bg-gray-200/50 px-2 py-1 rounded-md border border-white/20 text-xs">
               <Command size={12} /> + /
@@ -115,13 +127,13 @@ const AyushCompendium: React.FC = () => {
           </div>
           
           <div className="flex justify-center gap-2 mt-4">
-            {['All', 'Ayurveda', 'Unani', 'Siddha'].map((d) => (
+            {['All', 'Ayurveda', 'Unani', 'Siddha'].map((d: string) => (
               <button
                 key={d}
                 onClick={() => setSelectedDiscipline(d)}
                 className={`px-4 py-1.5 rounded-full text-xs font-semibold transition-all border ${
                   selectedDiscipline === d 
-                  ? 'bg-white text-gray-900 border-white shadow-lg' 
+                  ? 'bg-teal-600 text-white border-teal-600 shadow-lg' 
                   : 'bg-white/20 text-gray-700 border-white/20 backdrop-blur-md hover:bg-white/40'
                 }`}
               >
@@ -138,48 +150,53 @@ const AyushCompendium: React.FC = () => {
                 <p className="text-gray-500 font-light italic">Start searching to explore botanical records...</p>
              </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 animate-in fade-in zoom-in duration-700">
-              {recommendations.map((plant) => (
-                <div 
-                  key={plant.id} 
-                  className="bg-white/40 backdrop-blur-lg border border-white/40 rounded-3xl p-6 shadow-xl hover:shadow-2xl transition-all hover:-translate-y-1 relative"
-                >
-                  <button 
-                    onClick={() => handleSaveToCollection(plant)}
-                    className="absolute top-4 right-4 p-2 rounded-full bg-white/20 hover:bg-white/50 transition-colors"
-                    title={savedIds.includes(Number(plant.id)) ? "Remove from Collection" : "Add to Collection"}
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {recommendations.map((plant: Plant) => {
+                const plantKey = getUniqueKey(plant);
+                const isBookmarked = savedIds.includes(plantKey);
+
+                return (
+                  <div 
+                    key={plantKey} 
+                    className="bg-white/40 backdrop-blur-lg border border-white/40 rounded-3xl p-6 shadow-xl hover:shadow-2xl transition-all hover:-translate-y-1 relative"
                   >
-                    {savedIds.includes(Number(plant.id)) ? (
-                      <CheckCircle2 className="text-teal-600 w-6 h-6" />
-                    ) : (
-                      <BookmarkPlus className="text-gray-500 w-6 h-6" />
-                    )}
-                  </button>
+                    <button 
+                      onClick={() => handleSaveToCollection(plant)}
+                      className="absolute top-4 right-4 p-2 rounded-full bg-white/20 hover:bg-white/50 transition-colors z-20"
+                      title={isBookmarked ? "Remove" : "Add"}
+                    >
+                      {isBookmarked ? (
+                        <CheckCircle2 className="text-teal-600 w-6 h-6 fill-teal-50" />
+                      ) : (
+                        <BookmarkPlus className="text-gray-500 w-6 h-6" />
+                      )}
+                    </button>
 
-                  <div className="flex flex-wrap gap-1 mb-3">
-                    {plant.discipline.map(disc => (
-                      <span key={disc} className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${getDisciplineStyles(disc)}`}>
-                        {disc}
-                      </span>
-                    ))}
-                  </div>
-                  <h3 className="text-xl font-bold text-gray-800 pr-8">{plant.name}</h3>
-                  <p className="text-xs italic text-gray-500 mb-4">{plant.botanical}</p>
-                  
-                  <div className="space-y-1 text-sm text-gray-700 mb-4">
-                    <p><strong>Part Used:</strong> {plant.part}</p>
-                    <p className="line-clamp-1"><strong>Habitat:</strong> {plant.origin}</p>
-                  </div>
+                    <div className="flex flex-wrap gap-1 mb-3">
+                      {plant.discipline.map((disc: string) => (
+                        <span key={disc} className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${getDisciplineStyles(disc)}`}>
+                          {disc}
+                        </span>
+                      ))}
+                    </div>
+                    <h3 className="text-xl font-bold text-gray-800 pr-8">{plant.name}</h3>
+                    <p className="text-xs italic text-gray-500 mb-4">{plant.botanical}</p>
+                    
+                    <div className="space-y-1 text-sm text-gray-700 mb-4">
+                      <p><strong>Part Used:</strong> {plant.part}</p>
+                      <p className="line-clamp-1"><strong>Habitat:</strong> {plant.origin || "India"}</p>
+                    </div>
 
-                  <div className="flex flex-wrap gap-1">
-                    {plant.disease.slice(0, 3).map(d => (
-                      <span key={d} className="px-2 py-0.5 bg-white/30 text-gray-600 text-[10px] rounded-md border border-white/20">
-                        {d}
-                      </span>
-                    ))}
+                    <div className="flex flex-wrap gap-1">
+                      {plant.disease.slice(0, 3).map((d: string) => (
+                        <span key={d} className="px-2 py-0.5 bg-white/30 text-gray-600 text-[10px] rounded-md border border-white/20">
+                          {d}
+                        </span>
+                      ))}
+                    </div>
                   </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           )}
         </div>

@@ -25,7 +25,7 @@ export default function LandingPage() {
   }, []);
 
   return (
-    <div className="relative min-h-screen w-full bg-white overflow-x-hidden selection:bg-indigo-100 selection:text-indigo-900 scroll-smooth">
+    <div className="relative min-h-screen w-full bg-white overflow-hidden selection:bg-indigo-100 selection:text-indigo-900 scroll-smooth">
       
       {/* 1. HERO SECTION - Responsive text and padding */}
       <div className="relative min-h-screen w-full flex items-center justify-center snap-start p-4 md:p-0">
