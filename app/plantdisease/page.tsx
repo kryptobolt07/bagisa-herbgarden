@@ -4,6 +4,17 @@ import React, { useState, useMemo, useEffect } from 'react';
 import { AYUSH_INVENTORY, Plant } from '@/app/lib/plantData';
 import { Search, Command, BookmarkPlus, CheckCircle2 } from 'lucide-react';
 
+// Define the shape of the herb object stored in LocalStorage
+interface StoredHerb {
+  id: number | string;
+  name: string;
+  botanical: string;
+  part: string;
+  image: string;
+  discipline: string;
+  disease: string;
+}
+
 const AyushCompendium: React.FC = () => {
   const [searchTerm, setSearchTerm] = useState<string>('');
   const [selectedDiscipline, setSelectedDiscipline] = useState<string>('All');
@@ -14,9 +25,11 @@ const AyushCompendium: React.FC = () => {
     const saved = localStorage.getItem("herb-collection");
     if (saved) {
       try {
-        const parsed = JSON.parse(saved);
-        // Fix: Explicitly convert to Number to resolve type mismatch
-        const ids = parsed.map((p: any) => Number(p.id));
+        const parsed: StoredHerb[] = JSON.parse(saved);
+        // Map to number and filter out any invalid entries
+        const ids = parsed
+          .map((p) => Number(p.id))
+          .filter((id) => !isNaN(id));
         setSavedIds(ids);
       } catch (error) {
         console.error("Error parsing local storage", error);
@@ -26,29 +39,31 @@ const AyushCompendium: React.FC = () => {
 
   const handleSaveToCollection = (plant: Plant) => {
     const existingData = localStorage.getItem("herb-collection");
-    let collection = existingData ? JSON.parse(existingData) : [];
+    let collection: StoredHerb[] = existingData ? JSON.parse(existingData) : [];
 
-    // Fix: Use Number() for safe comparison
-    const isAlreadySaved = collection.find((p: any) => Number(p.id) === plant.id);
+    // FIX: Use Number() on both sides and check for equality
+    // This removes the "no overlap" type error
+    const isAlreadySaved = collection.some((p) => Number(p.id) === Number(plant.id));
 
     if (!isAlreadySaved) {
-      const herbToSave = {
-        id: plant.id,
+      const herbToSave: StoredHerb = {
+        id: Number(plant.id),
         name: plant.name,
-        botanical: plant.botanical, // Added: Biological name
-        part: plant.part,           // Added: Part of plant
+        botanical: plant.botanical, 
+        part: plant.part,           
         image: "/images/plants/default.png", 
-        discipline: plant.discipline[0], 
-        disease: plant.disease[0],
+        discipline: plant.discipline[0] || 'General', 
+        disease: plant.disease[0] || 'General',
       };
       
       const newCollection = [...collection, herbToSave];
       localStorage.setItem("herb-collection", JSON.stringify(newCollection));
-      setSavedIds([...savedIds, plant.id]);
+      setSavedIds(prev => [...prev, Number(plant.id)]);
     } else {
-      const newCollection = collection.filter((p: any) => Number(p.id) !== plant.id);
+      // FIX: Apply the same Number() logic for filtering
+      const newCollection = collection.filter((p) => Number(p.id) !== Number(plant.id));
       localStorage.setItem("herb-collection", JSON.stringify(newCollection));
-      setSavedIds(savedIds.filter(id => id !== plant.id));
+      setSavedIds(prev => prev.filter(id => id !== Number(plant.id)));
     }
   };
 
@@ -132,9 +147,9 @@ const AyushCompendium: React.FC = () => {
                   <button 
                     onClick={() => handleSaveToCollection(plant)}
                     className="absolute top-4 right-4 p-2 rounded-full bg-white/20 hover:bg-white/50 transition-colors"
-                    title={savedIds.includes(plant.id) ? "Remove from Collection" : "Add to Collection"}
+                    title={savedIds.includes(Number(plant.id)) ? "Remove from Collection" : "Add to Collection"}
                   >
-                    {savedIds.includes(plant.id) ? (
+                    {savedIds.includes(Number(plant.id)) ? (
                       <CheckCircle2 className="text-teal-600 w-6 h-6" />
                     ) : (
                       <BookmarkPlus className="text-gray-500 w-6 h-6" />
