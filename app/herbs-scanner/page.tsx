@@ -1,90 +1,78 @@
 "use client";
 import React, { useEffect, useRef, useState } from 'react';
-import * as tf from '@tensorflow/tfjs';
+import { predictHerb } from '@/app/actions/herb-actions';
 
 export default function HerbScanner() {
   const videoRef = useRef<HTMLVideoElement>(null);
-  const [model, setModel] = useState<tf.LayersModel | null>(null);
-  const [labels, setLabels] = useState<string[]>([]);
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const [prediction, setPrediction] = useState<string>("Initializing...");
   const [confidence, setConfidence] = useState<number>(0);
-  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [description, setDescription] = useState<string>("");
+  const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [capturedDataUrl, setCapturedDataUrl] = useState<string | null>(null);
 
   useEffect(() => {
-    async function setup() {
+    async function startCamera() {
       try {
-        const loadedModel = await tf.loadLayersModel('/model/model.json');
-        const labelData = await fetch('/model/labels.json').then(res => res.json());
-        
-        setModel(loadedModel);
-        setLabels(labelData);
-        setPrediction("Ready. Capture or upload an image.");
-
         const stream = await navigator.mediaDevices.getUserMedia({ 
           video: { facingMode: 'environment' } 
         });
-        if (videoRef.current) videoRef.current.srcObject = stream;
+        if (videoRef.current) {
+          videoRef.current.srcObject = stream;
+          setPrediction("Ready to scan");
+        }
       } catch (err) {
-        console.error("Setup error:", err);
-        setPrediction("Error loading camera/model");
+        console.error("Camera error:", err);
+        setPrediction("Camera access denied");
       }
     }
-    setup();
+    startCamera();
   }, []);
 
-  const predictFromElement = async (el: HTMLVideoElement | HTMLImageElement) => {
-    if (!model) return;
-    const tensor = tf.browser.fromPixels(el as HTMLVideoElement)
-      .resizeBilinear([224, 224])
-      .expandDims(0)
-      .toFloat()
-      .div(255.0);
-    const predictions = model.predict(tensor) as tf.Tensor;
-    const data = await predictions.data();
-    const arr = Array.from(data as Float32Array);
-    const maxConfidence = Math.max(...arr);
-    const bestIndex = arr.indexOf(maxConfidence);
-    setPrediction(labels[bestIndex] ?? "Unknown");
-    setConfidence(Math.round(maxConfidence * 100));
-    tensor.dispose();
-    predictions.dispose();
+  const handleAnalysis = async (imageData: string) => {
+    setIsAnalyzing(true);
+    setPrediction("AI is analyzing...");
+    
+    try {
+      const result = await predictHerb(imageData);
+      setPrediction(result.herb);
+      setConfidence(result.confidence);
+      setDescription(result.description);
+    } catch (error) {
+      console.error("Analysis error:", error);
+      setPrediction("Error analyzing image");
+      setConfidence(0);
+      setDescription("Please try again");
+    } finally {
+      setIsAnalyzing(false);
+    }
   };
 
-  const handleCapture = async () => {
-    if (!videoRef.current) return;
-    try {
-      const canvas = document.createElement('canvas');
-      canvas.width = 224;
-      canvas.height = 224;
-      const ctx = canvas.getContext('2d');
-      if (!ctx) return;
-      ctx.drawImage(videoRef.current, 0, 0, canvas.width, canvas.height);
-      const dataUrl = canvas.toDataURL('image/png');
-      setCapturedDataUrl(dataUrl);
-      const img = new Image();
-      img.onload = () => { predictFromElement(img); };
-      img.src = dataUrl;
-    } catch (e) {
-      console.error(e);
-    }
+  const handleCapture = () => {
+    if (!videoRef.current || isAnalyzing) return;
+    const canvas = document.createElement('canvas');
+    canvas.width = videoRef.current.videoWidth;
+    canvas.height = videoRef.current.videoHeight;
+    canvas.getContext('2d')?.drawImage(videoRef.current, 0, 0);
+    const dataUrl = canvas.toDataURL('image/jpeg', 0.8);
+    setCapturedDataUrl(dataUrl);
+    handleAnalysis(dataUrl);
+  };
+
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onloadend = () => {
+      const base64 = reader.result as string;
+      setCapturedDataUrl(base64);
+      handleAnalysis(base64);
+    };
+    reader.readAsDataURL(file);
   };
 
   const handleUploadClick = () => {
     fileInputRef.current?.click();
-  };
-
-  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    const url = URL.createObjectURL(file);
-    setCapturedDataUrl(url);
-    const img = new Image();
-    img.onload = () => {
-      predictFromElement(img);
-      URL.revokeObjectURL(url);
-    };
-    img.src = url;
   };
 
   return (
