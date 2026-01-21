@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
 
 export default function MedicinalHerb() {
@@ -29,6 +29,17 @@ export default function MedicinalHerb() {
 
   const [active, setActive] = useState(0);
   const [isDetailOpen, setIsDetailOpen] = useState(false);
+  
+  // FIX: State to handle window width safely for SSR
+  const [windowWidth, setWindowWidth] = useState(0);
+
+  useEffect(() => {
+    // Set initial width and handle window resizing
+    setWindowWidth(window.innerWidth);
+    const handleResize = () => setWindowWidth(window.innerWidth);
+    window.addEventListener("resize", handleResize);
+    return () => window.removeEventListener("resize", handleResize);
+  }, []);
 
   const next = () => setActive((p) => (p + 1) % herbs.length);
   const prev = () => setActive((p) => (p - 1 + herbs.length) % herbs.length);
@@ -46,7 +57,7 @@ export default function MedicinalHerb() {
         .animate-content { animation: slideFadeUp 0.8s ease-out forwards; }
       `}</style>
 
-      {/* HEADER - Adjusted for mobile padding */}
+      {/* HEADER */}
       <header className="absolute top-0 left-0 w-full p-6 md:p-10 flex justify-between items-center z-[100] pointer-events-none">
         <div className="pointer-events-auto">
           <h2 className="text-white text-lg md:text-2xl font-black tracking-[0.2em] md:tracking-[0.4em] uppercase">
@@ -70,6 +81,11 @@ export default function MedicinalHerb() {
         const step = (i - active + herbs.length) % herbs.length;
         const isActive = step === 0;
 
+        // FIX: Use windowWidth state instead of direct window.innerWidth
+        const isMobile = windowWidth > 0 && windowWidth < 768;
+        const translateXValue = isMobile ? '40vw' : '55vw';
+        const stepMultiplier = isMobile ? 140 : 230;
+
         return (
           <div
             key={item.id}
@@ -85,7 +101,7 @@ export default function MedicinalHerb() {
               backgroundImage: `url(${item.img})`,
               transform: isActive 
                 ? "scale(1)" 
-                : `translateX(calc(${window?.innerWidth < 768 ? '40vw' : '55vw'} + ${(step - 1) * (window?.innerWidth < 768 ? 140 : 230)}px))`,
+                : `translateX(calc(${translateXValue} + ${(step - 1) * stepMultiplier}px))`,
               filter: isActive ? (isDetailOpen ? "brightness(0.25) blur(15px)" : "brightness(0.6)") : "brightness(1)",
             }}
           >
@@ -110,7 +126,7 @@ export default function MedicinalHerb() {
         );
       })}
 
-      {/* NAVIGATION BUTTONS - Smaller on mobile */}
+      {/* NAVIGATION BUTTONS */}
       {!isDetailOpen && (
         <div className="absolute bottom-[5%] md:bottom-[10%] left-[8%] md:left-[10%] flex gap-4 md:gap-6 z-50">
           <button onClick={prev} className="w-12 h-12 md:w-16 md:h-16 border-2 border-white/10 text-white rounded-full bg-white/5 backdrop-blur-md hover:border-amber-400 hover:text-amber-400 transition-all flex items-center justify-center text-2xl md:text-4xl pb-1">‹</button>
@@ -121,22 +137,18 @@ export default function MedicinalHerb() {
       {/* DETAIL VIEW */}
       {isDetailOpen && (
         <div className="absolute inset-0 z-50 p-6 md:p-12 text-white animate-content flex flex-col justify-between">
-          
           <div className="flex flex-col md:flex-row justify-between items-start w-full mt-20 md:mt-0 pointer-events-none">
-            {/* Native Habitat */}
             <div className="p-6 md:p-8 bg-white/5 backdrop-blur-2xl border border-white/10 rounded-2xl md:rounded-3xl w-full md:w-80 pointer-events-auto mb-4 md:mb-0">
               <h3 className="text-amber-400 font-bold uppercase text-[9px] md:text-[10px] tracking-[0.3em]">Native Habitat</h3>
               <p className="text-xl md:text-2xl font-light mt-1 md:mt-2">{currentHerb.origin}</p>
             </div>
 
-            {/* Therapeutic Use - HIDDEN ON MOBILE */}
             <div className="hidden md:block p-8 bg-white/5 backdrop-blur-2xl border border-white/10 rounded-3xl w-80 text-right pointer-events-auto">
               <h3 className="text-amber-400 font-bold uppercase text-[10px] tracking-[0.3em]">Therapeutic Use</h3>
               <p className="text-2xl font-light mt-2">{currentHerb.usage}</p>
             </div>
           </div>
 
-          {/* Medicinal Profile - Adjusted size for mobile */}
           <div className="relative md:absolute md:bottom-[10%] md:right-[8%] p-6 md:p-10 bg-black/40 backdrop-blur-3xl border border-white/10 rounded-[30px] md:rounded-[40px] w-full md:w-[450px] pointer-events-auto">
             <h3 className="text-amber-500 font-bold uppercase text-[10px] md:text-xs tracking-widest mb-3 md:mb-4">Medicinal Profile</h3>
             <p className="text-lg md:text-xl font-light leading-relaxed text-white/90 italic">
@@ -153,7 +165,6 @@ export default function MedicinalHerb() {
             </div>
           </div>
 
-          {/* Close Profile Button */}
           <div className="md:absolute md:bottom-[10%] md:left-[8%] mt-8 md:mt-0 pointer-events-auto">
              <button 
                 onClick={() => setIsDetailOpen(false)}
@@ -169,7 +180,6 @@ export default function MedicinalHerb() {
              </button>
           </div>
 
-          {/* Watermark Name - Reduced size for mobile */}
           <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 text-center pointer-events-none opacity-[0.03] md:opacity-[0.05]">
              <h2 className="text-[30vw] md:text-[22vw] font-black uppercase whitespace-nowrap tracking-tighter italic text-amber-500">{currentHerb.name}</h2>
           </div>
