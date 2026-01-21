@@ -8,6 +8,8 @@ export default function HerbScanner() {
   const [labels, setLabels] = useState<string[]>([]);
   const [prediction, setPrediction] = useState<string>("Initializing...");
   const [confidence, setConfidence] = useState<number>(0);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [capturedDataUrl, setCapturedDataUrl] = useState<string | null>(null);
 
   useEffect(() => {
     async function setup() {
@@ -17,7 +19,7 @@ export default function HerbScanner() {
         
         setModel(loadedModel);
         setLabels(labelData);
-        setPrediction("Ready to scan!");
+        setPrediction("Ready. Capture or upload an image.");
 
         const stream = await navigator.mediaDevices.getUserMedia({ 
           video: { facingMode: 'environment' } 
@@ -31,29 +33,58 @@ export default function HerbScanner() {
     setup();
   }, []);
 
-  const detectFrame = async () => {
-    if (model && videoRef.current && videoRef.current.readyState === 4) {
-      const video = videoRef.current;
-      const tensor = tf.browser.fromPixels(video)
-        .resizeBilinear([224, 224])
-        .expandDims(0)
-        .div(255.0);
+  const predictFromElement = async (el: HTMLVideoElement | HTMLImageElement) => {
+    if (!model) return;
+    const tensor = tf.browser.fromPixels(el as HTMLVideoElement)
+      .resizeBilinear([224, 224])
+      .expandDims(0)
+      .toFloat()
+      .div(255.0);
+    const predictions = model.predict(tensor) as tf.Tensor;
+    const data = await predictions.data();
+    const arr = Array.from(data as Float32Array);
+    const maxConfidence = Math.max(...arr);
+    const bestIndex = arr.indexOf(maxConfidence);
+    setPrediction(labels[bestIndex] ?? "Unknown");
+    setConfidence(Math.round(maxConfidence * 100));
+    tensor.dispose();
+    predictions.dispose();
+  };
 
-      const predictions = model.predict(tensor) as tf.Tensor;
-      const data = await predictions.data();
-
-      const maxConfidence = Math.max(...Array.from(data));
-      const bestIndex = data.indexOf(maxConfidence);
-
-      if (maxConfidence > 0.3) {
-        setPrediction(labels[bestIndex]);
-        setConfidence(Math.round(maxConfidence * 100));
-      }
-
-      tensor.dispose();
-      predictions.dispose();
+  const handleCapture = async () => {
+    if (!videoRef.current) return;
+    try {
+      const canvas = document.createElement('canvas');
+      canvas.width = 224;
+      canvas.height = 224;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
+      ctx.drawImage(videoRef.current, 0, 0, canvas.width, canvas.height);
+      const dataUrl = canvas.toDataURL('image/png');
+      setCapturedDataUrl(dataUrl);
+      const img = new Image();
+      img.onload = () => { predictFromElement(img); };
+      img.src = dataUrl;
+    } catch (e) {
+      console.error(e);
     }
-    requestAnimationFrame(detectFrame);
+  };
+
+  const handleUploadClick = () => {
+    fileInputRef.current?.click();
+  };
+
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const url = URL.createObjectURL(file);
+    setCapturedDataUrl(url);
+    const img = new Image();
+    img.onload = () => {
+      predictFromElement(img);
+      URL.revokeObjectURL(url);
+    };
+    img.src = url;
   };
 
   return (
@@ -73,19 +104,21 @@ export default function HerbScanner() {
 
         {/* RESPONSIVE SUBTEXT - Increased mb for mobile spacing */}
         <p className="text-base sm:text-lg md:text-xl text-stone-300 mb-12 md:mb-16 max-w-2xl px-4 leading-relaxed font-medium tracking-tight" style={{ fontFamily: "'Saira', sans-serif" }}>
-          Don't know the herb? Bagisa HerbiScan is here for you. <br className="hidden md:block" /> Just point your camera!
+          Don't know the herb? Bagisa HerbiScan is here for you. <br className="hidden md:block" /> Capture or upload an image to identify.
         </p>
         
         {/* RESPONSIVE SCANNER WINDOW - Improved mt for mobile separation */}
         <div className="relative w-full max-w-[900px] aspect-[3/4] sm:aspect-video rounded-[2.5rem] md:rounded-[3.5rem] overflow-hidden border border-white/10 shadow-2xl backdrop-blur-md mt-4">
           <video 
             ref={videoRef} 
-            onLoadedData={detectFrame}
             autoPlay 
             playsInline 
             muted 
             className="w-full h-full object-cover scale-x-[-1]" 
           />
+          {capturedDataUrl && (
+            <img src={capturedDataUrl} alt="Captured" className="absolute inset-0 w-full h-full object-cover" />
+          )}
           
           <div className="absolute inset-0 pointer-events-none border-t-2 border-teal-400/50 animate-scan shadow-[0_-10px_30px_rgba(48,213,200,0.5)]"></div>
 
@@ -109,6 +142,22 @@ export default function HerbScanner() {
               </div>
             </div>
           </div>
+        </div>
+
+        <div className="mt-8 flex flex-col sm:flex-row gap-4">
+          <button 
+            onClick={handleCapture}
+            className="px-8 py-4 bg-teal-500/10 border border-teal-500/30 text-teal-400 backdrop-blur-md rounded-2xl font-black text-xs md:text-sm tracking-[0.3em] hover:bg-teal-500 hover:text-white transition-all active:scale-95 uppercase shadow-2xl"
+          >
+            Capture Photo
+          </button>
+          <button 
+            onClick={handleUploadClick}
+            className="px-8 py-4 bg-white/10 border border-white/20 text-white backdrop-blur-md rounded-2xl font-black text-xs md:text-sm tracking-[0.3em] hover:bg-white hover:text-black transition-all active:scale-95 uppercase shadow-2xl"
+          >
+            Upload Image
+          </button>
+          <input ref={fileInputRef} type="file" accept="image/*" className="hidden" onChange={handleFileChange} />
         </div>
 
         {/* ACTION BUTTON - Increased mt for mobile */}

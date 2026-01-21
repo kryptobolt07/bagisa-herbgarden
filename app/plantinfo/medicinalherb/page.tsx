@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 
 export default function MedicinalHerb() {
@@ -29,6 +29,8 @@ export default function MedicinalHerb() {
 
   const [active, setActive] = useState(0);
   const [isDetailOpen, setIsDetailOpen] = useState(false);
+  const touchStartX = useRef<number | null>(null);
+  const touchDeltaX = useRef(0);
   
   // FIX: State to handle window width safely for SSR
   const [windowWidth, setWindowWidth] = useState(0);
@@ -41,13 +43,47 @@ export default function MedicinalHerb() {
     return () => window.removeEventListener("resize", handleResize);
   }, []);
 
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (isDetailOpen) return;
+      if (e.key === "ArrowRight") next();
+      if (e.key === "ArrowLeft") prev();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [isDetailOpen, active]);
+
+  const onTouchStart = (e: React.TouchEvent) => {
+    touchStartX.current = e.touches[0].clientX;
+    touchDeltaX.current = 0;
+  };
+  const onTouchMove = (e: React.TouchEvent) => {
+    if (touchStartX.current !== null) {
+      touchDeltaX.current = e.touches[0].clientX - touchStartX.current;
+    }
+  };
+  const onTouchEnd = () => {
+    if (isDetailOpen) {
+      touchStartX.current = null;
+      touchDeltaX.current = 0;
+      return;
+    }
+    const threshold = 40;
+    if (touchStartX.current !== null) {
+      if (touchDeltaX.current < -threshold) next();
+      else if (touchDeltaX.current > threshold) prev();
+    }
+    touchStartX.current = null;
+    touchDeltaX.current = 0;
+  };
+
   const next = () => setActive((p) => (p + 1) % herbs.length);
   const prev = () => setActive((p) => (p - 1 + herbs.length) % herbs.length);
   
   const currentHerb = herbs[active];
 
   return (
-    <div className="fixed inset-0 w-full h-screen bg-black overflow-hidden font-sans select-none z-[9999]">
+    <div className="fixed inset-0 w-full h-screen bg-black overflow-hidden font-sans select-none z-[9999]" onTouchStart={onTouchStart} onTouchMove={onTouchMove} onTouchEnd={onTouchEnd}>
       
       <style jsx>{`
         @keyframes slideFadeUp {
